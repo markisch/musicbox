@@ -27,10 +27,10 @@ enum {
 	TELNET_CMD_IAC = 255
 };
 
-static const char old_head[7] = "cg     ";
-static const char old_tail[9] = " a       ";
-static const char old_reset_tail[10] = " A       B";
-static const char new_mid[7] = "#0    #";
+static const char old_head[] = "cg     ";
+static const char old_tail[] = " a       ";
+static const char old_reset_tail[] = " A       B";
+static const char new_mid[] = "#0    #";
 
 static void
 note_assumption(Protocol *proto, int number)
