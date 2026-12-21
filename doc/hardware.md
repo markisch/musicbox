@@ -5,9 +5,9 @@ This describes the MIT Logo music box as far as period software and recordings s
 
 ## How to read the statements about the hardware
 
-No schematic of either music box is included here. What we know comes from the LLOGO music driver,
-contemporary MIT memos, and a 1971 television recording of Marvin Minsky's original box. Each
-statement carries one of these marks.
+No schematic of either music box or of the four-port multiplexer is included here. What we know
+comes from the LLOGO music driver, contemporary MIT memos, and a 1971 television recording of
+Marvin Minsky's original box. Each statement carries one of these marks.
 
 - **[E]** Evidence. A period source says it, the code cannot be read another way, or the 1971
   recording shows it directly.
@@ -18,9 +18,11 @@ Names in square brackets are links to the references listed at the end.
 
 ## Two boxes on a terminal line
 
-Marvin Minsky built the original music box for the MIT Logo Group around 1970 **[E]** ([SOLOMON]).
-A later revision ("new music box") sat behind a four-port serial multiplexer described in Logo
-Hardware Memos 8 and 9 **[E]** ([MUSIC 13] lines 4–5 and 141–156).
+Marvin Minsky built the original four-voice music box for the MIT Logo Group around 1970, housed in
+a small black translucent plastic enclosure **[E]** ([SOLOMON], [HOPL-2020] p. 79:36). A later
+revision ("new music box") sat behind a four-port serial multiplexer described in MIT Logo Hardware
+Memos 8 and 9 **[E]** ([MUSIC 13] lines 4–5 and 141–156). Secondary notes attribute this later
+box to Dick Thornton, though `MUSIC 13` does not name its designer directly **[?]**.
 
 Neither box had its own dedicated PDP-10 I/O device in LLOGO. Both sat in-line on the user's
 terminal serial line **[E]** ([MUSIC 13] lines 46–71 and 310–333). When LLOGO plays a tune, it
@@ -46,18 +48,33 @@ line.
 After an error or `^G`, `OLDMUSIC` puts a reset sequence on `ERRLIST` consisting of the 18 bytes
 `cg     G A       B` **[E]** ([MUSIC 13] lines 158–164).
 
-### New (Thornton) box
+### Four-port serial multiplexer and new box
 
-`NEWMUSIC` and `PLYTUN` address a four-port multiplexer where port 4 is the terminal and ports 1,
-2, and 3 hold peripherals such as the music box **[E]** ([MUSIC 13] lines 141–156 and 313–329).
+The comment at the top of `LLOGO; MUSIC 13` refers to Hardware Memos 8 and 9 for the newer
+hardware **[E]** ([MUSIC 13] lines 4–5). Copies of those memos have not been located online
+**[?]**, so what follows comes directly from `NEWMUSIC` and `PLYTUN` in `MUSIC 13`.
 
-1. Control-Q (ASCII 17) followed by the port selector (`O` for port 1, `J` for port 2, `E` for
-   port 3).
+The multiplexer split a single terminal serial line into four ports, with port 4 reserved for the
+terminal (`TTY`) and ports 1, 2, and 3 available for peripherals such as the music box **[E]**
+([MUSIC 13] lines 142–154). Switching ports used a two-byte escape starting with Control-Q (ASCII
+17) **[E]** ([MUSIC 13] lines 146–154 and 313–329).
+
+| Escape | Port | Meaning |
+|---|---|---|
+| `^Q O` (ASCII 17, 79) | 1 | Select peripheral port 1 **[E]** |
+| `^Q J` (ASCII 17, 74) | 2 | Select peripheral port 2 **[E]** |
+| `^Q E` (ASCII 17, 69) | 3 | Select peripheral port 3 **[E]** |
+| `^Q` space (ASCII 17, 32) | 4 | Restore port 4 (the terminal) **[E]** |
+
+To play a tune on the new box, `PLYTUN` sends the following frame **[E]** ([MUSIC 13] lines
+313–329).
+
+1. `^Q` followed by the port selector (`O`, `J`, or `E`).
 2. Seven bytes `#0    #` (`#0`, four spaces, `#`).
-3. One voice-count byte (`S` for 1 voice, `"` for 2, `0` for 4; 3 voices are disallowed by
-   `NVOICES`).
+3. One voice-count byte (`S` for 1 voice, `"` for 2, `0` for 4; `NVOICES` rejects 3 voices on the
+   new box).
 4. The multiplexed tune characters.
-5. Control-Q followed by space (ASCII 32) to restore port 4 (the terminal).
+5. `^Q` followed by space (ASCII 32) to restore port 4.
 
 The same two-byte sequence `^Q` space is installed on `ERRLIST` as the reset sequence **[E]**
 ([MUSIC 13] lines 152–154).
@@ -86,7 +103,7 @@ ignored by the box **[E]** ([MUSIC 13] lines 244–249).
 ## Sound and timing
 
 The sound model comes from measurements of a 1971 television report showing Marvin Minsky's music
-box in use **[E]** ([TV-1971], from about 6:01).
+box in use **[E]** ([TV-1971], foreground around 1:32, sound from about 6:01).
 
 - **Tempo.** In the 1971 recording, a two-voice beat lasts 73.3 ms **[E]** ([TV-1971]). That
   matches a 300-baud serial line with 11 bits per character (300/11 characters per second, so two
@@ -105,8 +122,8 @@ box in use **[E]** ([TV-1971], from about 6:01).
   **[E]** ([TV-1971]). How much of that came from the box's small speaker versus the television
   recording is unknown **[?]**. `musicbox` applies a gentle single-pole low-pass filter at 4,000 Hz
   **[I]**.
-- **New box sound.** Whether Thornton's later music box sounded the same as Minsky's 1970 box is
-  not known **[?]**. `musicbox` uses the same synthesizer for both.
+- **New box sound.** Whether the later music box sounded the same as Minsky's 1970 box is not
+  known **[?]**. `musicbox` uses the same synthesizer for both.
 
 ## What `musicbox` assumes
 
@@ -139,13 +156,19 @@ by `musicbox` (assumption 5) and `!` sounds as a single boom.
 ## References
 
 - [AIM-307A] Ira Goldstein, Henry Lieberman, Harry Bochner, and Mark Miller, *LLOGO — An
-  Implementation of LOGO in LISP*, AI Memo 307A, 1975. Section 16 describes the music box.
+  Implementation of LOGO in LISP*, MIT AI Memo 307A, 1975. Section 16 describes the music box.
 - [MUSIC 13] `LLOGO; MUSIC 13`, Mark Miller's LLOGO music box primitives.
-- [TV-1971] Television report from 1971 demonstrating Marvin Minsky's Logo music box (from about
-  6:01).
+- [HWM-8-9] MIT Logo Hardware Memos 8 and 9, cited at the top of `LLOGO; MUSIC 13` for the new
+  music box and four-port serial multiplexer (copies not yet located online).
+- [TV-1971] Television report from 1971 demonstrating Marvin Minsky's Logo music box (foreground
+  around 1:32, sound sample from about 6:01).
 - [SOLOMON] Cynthia Solomon's historical Logo pages on the 1970s hardware.
+- [HOPL-2020] Cynthia Solomon, Brian Harvey, Ken Kahn, Henry Lieberman, Mark L. Miller, Margaret
+  Minsky, Artemis Papert, and Brian Silverman, *History of Logo*, Proc. ACM Program. Lang. 4
+  (HOPL), 2020.
 
 [AIM-307A]: https://hdl.handle.net/1721.1/5794
 [MUSIC 13]: https://github.com/PDP-10/its/blob/f036013539366d98db22723a50315aff58d1a166/src/llogo/music.13
 [TV-1971]: https://youtu.be/maDzjHIiXZc?t=361
 [SOLOMON]: https://logothings.github.io/logothings/The70s.html
+[HOPL-2020]: https://doi.org/10.1145/3386329

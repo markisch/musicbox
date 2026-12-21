@@ -1,13 +1,18 @@
 # musicbox
 
 `musicbox` emulates the MIT Logo music box of the 1970s for Open SIMH's `pdp10-ka` running ITS.
-Marvin Minsky built the original box for the MIT Logo Group, and a later revision hung on a
-four-port serial multiplexer. Both sat in-line on a terminal serial line, muting the terminal while
-a tune played.
+Marvin Minsky built the original four-voice box for the MIT Logo Group around 1970, and a later
+revision attributed to Dick Thornton sat behind a four-port serial multiplexer. Both hung in-line
+on a terminal serial line, muting the terminal while a tune played.
 
-`musicbox` works the same way. It sits between your telnet client and a `pdp10-ka` terminal port,
-passes normal terminal text through untouched, and decodes and plays music box tunes through SDL2.
-It can also save tunes to WAV files or render a captured stream offline.
+You can see and hear Minsky's music box in a [1971 television report](https://youtu.be/maDzjHIiXZc).
+A small box that appears to be the device is visible in the foreground around
+[1:32](https://youtu.be/maDzjHIiXZc?t=92), and a clear sound sample starts around
+[6:01](https://youtu.be/maDzjHIiXZc?t=361).
+
+`musicbox` works like the original hardware. It sits between your telnet client and a `pdp10-ka`
+terminal port, passes normal terminal text through untouched, and decodes and plays music box tunes
+through SDL2. It can also save tunes to WAV files or render a captured stream offline.
 
 ## Building
 
@@ -107,9 +112,22 @@ musicbox [-b baud] [-d] [-f file] [-h] [-l port] [-n] [-p port] [-w file] [host]
 
 ## How accurate is it?
 
-The sound model was fitted to a 1971 television recording of Marvin Minsky's box, and the protocol
-comes from `LLOGO; MUSIC 13`. [doc/hardware.md](doc/hardware.md) documents what is known from
-period sources and what is assumed.
+The sound model was fitted to the 1971 television recording of Marvin Minsky's box, and the
+protocol comes from `LLOGO; MUSIC 13`. [doc/hardware.md](doc/hardware.md) documents what is known
+from period sources and what is assumed.
+
+## References
+
+- Ira Goldstein, Henry Lieberman, Harry Bochner, and Mark Miller, *LLOGO — An Implementation of
+  LOGO in LISP*, MIT AI Memo 307A, 1975 ([hdl.handle.net/1721.1/5794](https://hdl.handle.net/1721.1/5794)).
+  Section 16 describes the music box primitives.
+- Mark Miller, `LLOGO; MUSIC 13` ([PDP-10/its](https://github.com/PDP-10/its/blob/f036013539366d98db22723a50315aff58d1a166/src/llogo/music.13)),
+  which implements the serial protocols for both boxes and cites Logo Hardware Memos 8 and 9.
+- Television report from 1971 demonstrating Marvin Minsky's music box
+  ([youtu.be/maDzjHIiXZc](https://youtu.be/maDzjHIiXZc); foreground around 1:32, sound from 6:01).
+- Cynthia Solomon, *Logo Things — The 1970s* ([logothings.github.io](https://logothings.github.io/logothings/The70s.html))
+  and Cynthia Solomon et al., *History of Logo*, Proc. ACM Program. Lang. 4 (HOPL), 2020
+  ([doi.org/10.1145/3386329](https://doi.org/10.1145/3386329)).
 
 ## Credits
 
