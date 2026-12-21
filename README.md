@@ -63,7 +63,8 @@ Germland, and `YES` to `MUSIC BOX?`. Answer `O` when asked which music box.
 On the prebuilt ITS image (LISP 2156, LLOGO 1700), `LLOGO; MUSIC 13` still contains old-I/O
 assembler routines for `TURN_RAWO_ON` and `TURN_RAWO_OFF` that overwrite TTY input when `PERFORM`
 runs, leaving LLOGO stuck printing `?NIL`. Because the old Minsky box uses only printable ASCII
-characters, redefine both routines as no-ops once before playing.
+characters, redefine both routines as no-ops once before playing. Type the `LISP` lines in
+**uppercase** — unlike Logo, MacLisp is case-sensitive.
 
 ```
 LISP
