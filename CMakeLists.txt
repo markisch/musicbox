@@ -39,8 +39,14 @@ add_library(audio STATIC src/audio.c)
 target_include_directories(audio PUBLIC src)
 target_link_libraries(audio PUBLIC synth PRIVATE SDL2::SDL2)
 
+add_executable(musicbox src/main.c)
+target_link_libraries(musicbox PRIVATE net log protocol synth audio)
+
 include(CTest)
 if(BUILD_TESTING)
+  add_test(NAME help COMMAND musicbox -h)
+  set_tests_properties(help PROPERTIES PASS_REGULAR_EXPRESSION "usage: musicbox")
+
   add_executable(test_net tests/test_net.c)
   target_link_libraries(test_net PRIVATE net)
   add_test(NAME net COMMAND test_net)
