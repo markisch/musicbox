@@ -24,7 +24,7 @@ static int check_failures;
 #define CHECK_STR(actual, expected) \
 	check_str((actual), (expected), #actual, __FILE__, __LINE__)
 
-static void
+static inline void
 check_true(int cond, const char *text, const char *file, int line)
 {
 	if (cond)
@@ -33,7 +33,7 @@ check_true(int cond, const char *text, const char *file, int line)
 	check_failures++;
 }
 
-static void
+static inline void
 check_equal(long long actual, long long expected,
             const char *text, const char *file, int line)
 {
@@ -44,7 +44,7 @@ check_equal(long long actual, long long expected,
 	check_failures++;
 }
 
-static void
+static inline void
 check_near(double actual, double expected, double tol,
            const char *text, const char *file, int line)
 {
@@ -55,7 +55,7 @@ check_near(double actual, double expected, double tol,
 	check_failures++;
 }
 
-static void
+static inline void
 check_str(const char *actual, const char *expected,
           const char *text, const char *file, int line)
 {
@@ -67,7 +67,7 @@ check_str(const char *actual, const char *expected,
 	check_failures++;
 }
 
-static int
+static inline int
 check_result(void)
 {
 	return check_failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
