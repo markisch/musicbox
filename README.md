@@ -1,0 +1,125 @@
+# musicbox
+
+`musicbox` emulates the MIT Logo music box of the 1970s for Open SIMH's `pdp10-ka` running ITS.
+Marvin Minsky built the original box for the MIT Logo Group, and a later revision hung on a
+four-port serial multiplexer. Both sat in-line on a terminal serial line, muting the terminal while
+a tune played.
+
+`musicbox` works the same way. It sits between your telnet client and a `pdp10-ka` terminal port,
+passes normal terminal text through untouched, and decodes and plays music box tunes through SDL2.
+It can also save tunes to WAV files or render a captured stream offline.
+
+## Building
+
+You need a C99 compiler, CMake, and SDL2.
+
+| System | Install with |
+|---|---|
+| Debian, Ubuntu | `apt install gcc make cmake libsdl2-dev` |
+| Fedora, AlmaLinux | `dnf install gcc make cmake SDL2-devel` |
+| Windows with [MSYS2](https://www.msys2.org) | `pacman -S mingw-w64-clang-x86_64-{clang,cmake,ninja,sdl2-compat}` |
+
+Run these commands in the folder of this README. On Windows, use the CLANG64 shell of MSYS2.
+
+```
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build
+```
+
+The program is `build/musicbox` (or `build/musicbox.exe` on Windows). It has been tested on Windows
+(MSYS2 CLANG64) and AlmaLinux 9 under WSL.
+
+## Setting up with `pdp10-ka` and ITS
+
+You need Open SIMH's `pdp10-ka` and an ITS disk image from [PDP-10/its](https://github.com/PDP-10/its).
+No changes to the `pdp10-ka` start file are required. The standard ITS configuration already
+exposes a 300-baud terminal line (`tk`) on port `10000` and fast `mty` lines on port `10003`.
+
+1. Start `pdp10-ka` and boot ITS as usual.
+2. Start `musicbox`, pointing `-p` at the `pdp10-ka` terminal port you want to use (default `10000`
+   for 300-baud `tk`, or `10003` for `mty`).
+
+```
+./build/musicbox -p 10003
+```
+
+3. Connect your telnet client to `127.0.0.1` on port `10023` (or the port given with `-l`).
+4. Log in to ITS (`^Z`, `:login yourname`).
+
+You can start `pdp10-ka` and `musicbox` in either order, and reconnect your telnet client whenever
+you like.
+
+## A first tune in LLOGO
+
+Start LLOGO on the terminal connected through `musicbox`, answer `NO` to the display turtle and
+Germland, and `YES` to `MUSIC BOX?`. Answer `O` when asked which music box.
+
+On the prebuilt ITS image (LISP 2156, LLOGO 1700), `LLOGO; MUSIC 13` still contains old-I/O
+assembler routines for `TURN_RAWO_ON` and `TURN_RAWO_OFF` that overwrite TTY input when `PERFORM`
+runs, leaving LLOGO stuck printing `?NIL`. Because the old Minsky box uses only printable ASCII
+characters, redefine both routines as no-ops once before playing.
+
+```
+LISP
+(DEFUN TURN_RAWO_ON NIL NIL)
+(DEFUN TURN_RAWO_OFF NIL NIL)
+(LOGO)
+```
+
+Now compose a short tune and play it.
+
+```
+SING 0 4 SING 4 4 SING 7 4 SING 12 8
+PERFORM
+```
+
+The music box bytes are swallowed before they reach your terminal, the tune plays aloud, and LLOGO
+returns to `?` ready for the next command.
+
+## Options
+
+```
+musicbox [-b baud] [-d] [-f file] [-h] [-l port] [-n] [-p port] [-w file] [host]
+```
+
+| Option | Meaning |
+|---|---|
+| `-b baud` | Serial line speed in bits per second, default `300` |
+| `-d` | Print protocol events and first-time assumptions to stderr |
+| `-f file` | Play a captured raw stream file instead of acting as a TCP proxy |
+| `-h` | Show the options and exit |
+| `-l port` | Local port for your telnet client, default `10023` |
+| `-n` | Disable SDL2 audio playback (useful with `-w`) |
+| `-p port` | Upstream `pdp10-ka` terminal port, default `10000` |
+| `-w file` | Save played audio as a 16-bit mono WAV file |
+| `host` | Computer running `pdp10-ka`, default `127.0.0.1` |
+
+## If something goes wrong
+
+- **Telnet says `musicbox: cannot connect to pdp10-ka`.** Check that `pdp10-ka` is running and that
+  `-p` matches the port in its start file (`10000` for `tk`, `10003` for `mty`).
+- **LLOGO prints `?NIL` endlessly after `PERFORM`.** Redefine `TURN_RAWO_ON` and `TURN_RAWO_OFF` in
+  LISP mode as shown above.
+- **No sound on Windows.** Run `musicbox.exe` from the MSYS2 CLANG64 shell so it finds `SDL2.dll`.
+- **Want to inspect what ITS is sending.** Run with `-d` to see every detected tune header, reset,
+  and assumption on stderr.
+
+## How accurate is it?
+
+The sound model was fitted to a 1971 television recording of Marvin Minsky's box, and the protocol
+comes from `LLOGO; MUSIC 13`. [doc/hardware.md](doc/hardware.md) documents what is known from
+period sources and what is assumed.
+
+## Credits
+
+- Marvin Minsky built the original MIT Logo music box.
+- Mark Miller wrote `LLOGO; MUSIC 13`.
+- Lars Brinkhoff preserved the ITS sources and maintains the Open SIMH `pdp10-ka` images.
+- The structure, socket wrapper, and hardware note format follow `ctv11`.
+
+[doc/ai-disclaimer.md](doc/ai-disclaimer.md) tells how AI was used for this program.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
