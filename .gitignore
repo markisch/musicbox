@@ -1,0 +1,12 @@
+# Build directories
+/build*/
+
+# Working notes
+/NOTES.md
+/PLAN.md
+
+# Editor files
+*~
+*.swp
+.vscode/
+.vs/
