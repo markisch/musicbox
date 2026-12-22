@@ -10,6 +10,8 @@ A small box that appears to be the device is visible in the foreground around
 [1:32](https://youtu.be/maDzjHIiXZc?t=92), and a clear sound sample starts around
 [6:01](https://youtu.be/maDzjHIiXZc?t=361).
 
+[![Marvin Minsky's music box in a 1971 television report (jumps to 1:32)](https://img.youtube.com/vi/maDzjHIiXZc/hqdefault.jpg)](https://youtu.be/maDzjHIiXZc?t=92)
+
 `musicbox` works like the original hardware. It sits between your telnet client and a `pdp10-ka`
 terminal port, passes normal terminal text through untouched, and decodes and plays music box tunes
 through SDL2. It can also save tunes to WAV files or render a captured stream offline.
