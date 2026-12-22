@@ -211,6 +211,26 @@ test_telnet_iac_interleaving(void)
 	CHECK_EQUAL(cap.term[5], 3);
 }
 
+static void
+test_its_line_wrap_ignored(void)
+{
+	Protocol proto;
+	Capture cap;
+	/* ITS wraps long non-image lines with "!\r\n"; real '!' stays a boom. */
+	const char stream[] = "cg     g a       9   " "!\r\n" "=   " "!   " "b";
+
+	setup(&proto, &cap, true);
+	feed_by_one(&proto, stream, sizeof stream - 1);
+
+	CHECK_EQUAL(cap.starts, 1);
+	CHECK_EQUAL(cap.last_voices, 4);
+	CHECK_EQUAL(cap.beats, 3);
+	CHECK_EQUAL(cap.beat_data[0][0], '9' - 32);
+	CHECK_EQUAL(cap.beat_data[1][0], '=' - 32);
+	CHECK_EQUAL(cap.beat_data[2][0], 1);
+	CHECK_EQUAL(cap.ends, 1);
+}
+
 int
 main(void)
 {
@@ -219,5 +239,6 @@ main(void)
 	test_resets();
 	test_false_prefix_recovery();
 	test_telnet_iac_interleaving();
+	test_its_line_wrap_ignored();
 	return check_result();
 }

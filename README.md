@@ -50,7 +50,8 @@ exposes a 300-baud terminal line (`tk`) on port `10000` and fast `mty` lines on 
 ```
 
 3. Connect your telnet client to `127.0.0.1` on port `10023` (or the port given with `-l`).
-4. Log in to ITS (`^Z`, `:login yourname`).
+4. Log in to ITS (`^Z`, `:login yourname`). For long tunes on a display terminal, disable paging
+   with `:tctyp nomore` so ITS does not pause mid-tune.
 
 You can start `pdp10-ka` and `musicbox` in either order, and reconnect your telnet client whenever
 you like.

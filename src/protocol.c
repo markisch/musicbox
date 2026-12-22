@@ -70,6 +70,7 @@ start_tune(Protocol *proto, ProtocolBox box, int voices, char port)
 	proto->voices = voices;
 	proto->port = port;
 	proto->beat_len = 0;
+	proto->pending_bang = false;
 	proto->prefix_len = 0;
 	proto->state = (box == PROTO_BOX_OLD) ? PROTO_PLAY_OLD : PROTO_PLAY_NEW;
 	if (proto->cb.on_tune_start != NULL)
@@ -77,8 +78,31 @@ start_tune(Protocol *proto, ProtocolBox box, int voices, char port)
 }
 
 static void
+emit_note_index(Protocol *proto, uint8_t idx)
+{
+	if (idx == 3)
+		note_assumption(proto, 2);
+	proto->beat[proto->beat_len++] = idx;
+	if (proto->beat_len >= proto->voices) {
+		if (proto->cb.on_beat != NULL)
+			proto->cb.on_beat(proto->cb.user, proto->beat, proto->voices);
+		proto->beat_len = 0;
+	}
+}
+
+static void
+flush_pending_bang(Protocol *proto)
+{
+	if (proto->pending_bang) {
+		proto->pending_bang = false;
+		emit_note_index(proto, 1);
+	}
+}
+
+static void
 end_tune(Protocol *proto)
 {
+	flush_pending_bang(proto);
 	proto->state = PROTO_PASS;
 	proto->active_box = PROTO_BOX_NONE;
 	proto->beat_len = 0;
@@ -89,23 +113,29 @@ end_tune(Protocol *proto)
 static void
 push_note_byte(Protocol *proto, uint8_t b)
 {
+	if (proto->pending_bang) {
+		if (b == (uint8_t)'\r' || b == (uint8_t)'\n') {
+			/* Without ITS image mode, the terminal driver wraps long lines
+			 * with "!\r\n".  Drop the continuation '!' so it neither sounds
+			 * as a boom nor shifts voice alignment. */
+			proto->pending_bang = false;
+			note_assumption(proto, 5);
+			return;
+		}
+		flush_pending_bang(proto);
+	}
 	if (b == ASCII_US || b == 0) {
 		/* Assumption 1: 0x1F (octal 37, documented in MUSIC 13) and NUL are
 		 * ignored inside a tune. */
 		note_assumption(proto, 1);
 		return;
 	}
+	if (b == (uint8_t)'!') {
+		proto->pending_bang = true;
+		return;
+	}
 	if (b >= 32 && b <= 95) {
-		uint8_t idx = (uint8_t)(b - 32);
-
-		if (idx == 3)
-			note_assumption(proto, 2);
-		proto->beat[proto->beat_len++] = idx;
-		if (proto->beat_len >= proto->voices) {
-			if (proto->cb.on_beat != NULL)
-				proto->cb.on_beat(proto->cb.user, proto->beat, proto->voices);
-			proto->beat_len = 0;
-		}
+		emit_note_index(proto, (uint8_t)(b - 32));
 		return;
 	}
 	/* Assumption 5: unexpected bytes mid-tune are ignored. */

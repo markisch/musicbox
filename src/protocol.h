@@ -62,6 +62,7 @@ typedef struct Protocol {
 	size_t prefix_len;
 	uint8_t beat[PROTO_MAX_VOICES];
 	int beat_len;
+	bool pending_bang;
 	uint32_t new_assumptions;
 } Protocol;
 

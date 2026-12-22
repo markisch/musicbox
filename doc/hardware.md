@@ -150,8 +150,10 @@ lines 51–71). On LISP 2156, calling them clobbers TTY input and causes LLOGO t
 loop after `PERFORM`. Because the old Minsky box protocol uses only printable ASCII characters
 (32 to 126), redefining both functions as no-ops in LLOGO's LISP mode avoids the hang and lets
 original LLOGO play tunes repeatedly over `musicbox`. Without image mode, ITS's terminal driver
-may still wrap lines longer than the terminal width by inserting `!\r\n`, where `\r\n` is ignored
-by `musicbox` (assumption 5) and `!` sounds as a single boom.
+wraps lines longer than the terminal width by inserting `!\r\n`; `musicbox` drops `!` when
+immediately followed by `\r` or `\n` (assumption 5) so line wraps neither trigger a boom nor shift
+voice alignment. On a display terminal, `:tctyp nomore` prevents ITS from pausing mid-tune for
+`--More--`.
 
 ## References
 
