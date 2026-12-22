@@ -19,7 +19,10 @@ Names in square brackets are links to the references listed at the end.
 ## Two boxes on a terminal line
 
 Marvin Minsky built the original four-voice music box for the MIT Logo Group around 1970, housed in
-a small black translucent plastic enclosure **[E]** ([SOLOMON], [HOPL-2020] p. 79:36). A later
+a small black translucent plastic enclosure **[E]** ([SOLOMON], [HOPL-2020] p. 79:36). Jeanne
+Bamberger and Terry Winograd developed the Logo music software system around it, contrasted with
+the earlier music primitives in Ron Lebel's `RJL; LOGOPS 70` (`;OLD MUSIC, AS OPPOSED TO TERRY
+WINOGRAD AND JEANNE BAMBERGER SYSTEM`) **[E]**. A later
 revision ("new music box") sat behind a four-port serial multiplexer described in MIT Logo Hardware
 Memos 8 and 9 **[E]** ([MUSIC 13] lines 4–5 and 141–156). Secondary notes attribute this later
 box to Dick Thornton, though `MUSIC 13` does not name its designer directly **[?]**.

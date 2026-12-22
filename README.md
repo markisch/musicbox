@@ -137,6 +137,8 @@ from period sources and what is assumed.
 ## Credits
 
 - Marvin Minsky built the original MIT Logo music box.
+- Jeanne Bamberger and Terry Winograd created the Logo music system (noted in Ron Lebel's
+  `RJL; LOGOPS 70`).
 - Mark Miller wrote `LLOGO; MUSIC 13`.
 - Lars Brinkhoff preserved the ITS sources and maintains the Open SIMH `pdp10-ka` images.
 - The structure, socket wrapper, and hardware note format follow `ctv11`.
