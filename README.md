@@ -101,6 +101,41 @@ before returning to `(LOGO)` (`79.` selects port 1 `O`, `74.` port 2 `J`, and `6
 (SETQ ERRLIST '((TURN_RAWO_ON) (TYO 17.) (TYO 32.) (TURN_RAWO_OFF)))
 ```
 
+## Examples
+
+The `examples/` folder contains three LLOGO music programs adapted from the Common Lisp LLOGO
+port.
+
+| File | Tune | Voices and features |
+|---|---|---|
+| `examples/canon.logo` | Johann Pachelbel, *Canon in D* (opening) | 4 voices |
+| `examples/grieg.logo` | Edvard Grieg, *In the Hall of the Mountain King* | 2 voices with `BOOM` and `GRITCH` |
+| `examples/korobeiniki.logo` | *Korobeiniki* | 2 voices with bass and brush |
+
+To copy a program onto ITS without networking, pause `pdp10-ka` with `Ctrl-E` on its console,
+attach the file to the paper tape reader (`ptr`), and copy it from `PTR:` inside ITS (file names
+on ITS have up to 6 characters).
+
+```
+at ptr /path/to/musicbox/examples/canon.logo
+c
+```
+
+On ITS:
+
+```
+:copy ptr:, dsk:llogo;canon >
+```
+
+Then inside LLOGO (after setting up `TURN_RAWO_ON` and `TURN_RAWO_OFF` as shown above):
+
+```logo
+READFILE CANON > DSK LLOGO
+CANON
+```
+
+Press `Ctrl-G` to stop playback early.
+
 ## Options
 
 ```
