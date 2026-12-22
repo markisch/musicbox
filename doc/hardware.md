@@ -147,10 +147,10 @@ Original LLOGO 1700 runs on ITS (LISP 2156) under `pdp10-ka` through `musicbox`.
 Note that `LLOGO; MUSIC 13` defines `TURN_RAWO_ON` and `TURN_RAWO_OFF` using old-I/O LAP calls on
 channel 2, with a comment warning that they need updating for NewIO MacLisp **[E]** ([MUSIC 13]
 lines 51–71). On LISP 2156, calling them clobbers TTY input and causes LLOGO to print `?NIL` in a
-loop after `PERFORM`. Redefining both functions in MacLisp using `SYSCALL` `CNSGET` and `CNSSET` on
-`TYO` (raising the terminal width during `PERFORM` and restoring it afterwards, as shown in
-[README.md](../README.md)) avoids the hang and suppresses ITS line wrapping (`!\r\n`) and display
-escape codes during playback without altering the terminal globally.
+loop after `PERFORM`. Opening a dedicated `TTY` file object and re-opening its ITS channel in
+super-image output mode (`%TJSIO`, mode `41` octal via `SYSCALL` `OPEN`, as shown in
+[README.md](../README.md)) avoids the hang and sends genuine raw output for both the old and new
+boxes without altering the terminal settings.
 
 ## References
 

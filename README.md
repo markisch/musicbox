@@ -62,15 +62,18 @@ Germland, and `YES` to `MUSIC BOX?`. Answer `O` when asked which music box.
 
 On the prebuilt ITS image (LISP 2156, LLOGO 1700), `LLOGO; MUSIC 13` still contains old-I/O
 assembler routines for `TURN_RAWO_ON` and `TURN_RAWO_OFF` that overwrite TTY input when `PERFORM`
-runs, leaving LLOGO stuck printing `?NIL`. Redefine both routines in MacLisp using `CNSGET` and
-`CNSSET` on `TYO` so ITS temporarily disables line wrapping while a tune plays and restores your
-terminal settings afterwards. Type the `LISP` lines in **uppercase** — unlike Logo, MacLisp is
-case-sensitive.
+runs, leaving LLOGO stuck printing `?NIL`. Redefine both routines in MacLisp to open a dedicated
+`TTY` channel in ITS super-image output mode (`%TJSIO`, mode `41` octal) and route tune output
+through it. That emits raw bytes verbatim for both the old and new boxes without line wrapping,
+padding, escape codes, or `--More--` pauses. Type the `LISP` lines in **uppercase** — unlike Logo,
+MacLisp is case-sensitive.
 
 ```
 LISP
-(DEFUN TURN_RAWO_ON NIL (SETQ OLD-CNS (SYSCALL 5 'CNSGET TYO)) (SYSCALL 0 'CNSSET TYO (CAR OLD-CNS) 9999. (CADDR OLD-CNS) (CADDDR OLD-CNS) (CAR (CDDDDR OLD-CNS))))
-(DEFUN TURN_RAWO_OFF NIL (AND (BOUNDP 'OLD-CNS) OLD-CNS (APPLY 'SYSCALL (APPEND '(0 CNSSET) (CONS TYO OLD-CNS)))))
+(SETQ RAW-TTY (OPEN '((TTY)) '(OUT IMAGE)))
+(SYSCALL (LSH 41 18.) 'OPEN RAW-TTY (CAR (PNGET 'TTY 6)) 0 0 0)
+(DEFUN TURN_RAWO_ON NIL (SETQ ^W T ^R T OUTFILES (LIST RAW-TTY)))
+(DEFUN TURN_RAWO_OFF NIL (FORCE-OUTPUT RAW-TTY) (SETQ ^W NIL ^R NIL OUTFILES NIL))
 (LOGO)
 ```
 
