@@ -216,8 +216,12 @@ run_proxy(App *app, const char *host, int upstream_port, int listen_port)
 		sockets[0] = app->client;
 		sockets[1] = upstream;
 		count = 2;
-		if (net_wait(sockets, ready, count, 100) <= 0)
+		if (net_wait(sockets, ready, count, 50) <= 0) {
+			/* Flush a buffered partial prefix (such as a typed 'c') once the
+			 * line goes idle so interactive echoing is not delayed. */
+			protocol_flush(&proto);
 			continue;
+		}
 
 		if (ready[0]) {
 			size_t n = net_receive(app->client, buf, sizeof buf);
