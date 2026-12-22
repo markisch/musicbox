@@ -50,12 +50,7 @@ exposes a 300-baud terminal line (`tk`) on port `10000` and fast `mty` lines on 
 ```
 
 3. Connect your telnet client to `127.0.0.1` on port `10023` (or the port given with `-l`).
-4. Log in to ITS (`^Z`, `:login yourname`) and configure the terminal line so ITS sends tune
-   bytes verbatim without line wrapping, padding, escape codes, or `--More--` pauses.
-
-```
-:tctyp glass nomore padcr 0 padlf 0 linelength 9999
-```
+4. Log in to ITS (`^Z`, `:login yourname`).
 
 You can start `pdp10-ka` and `musicbox` in either order, and reconnect your telnet client whenever
 you like.
@@ -67,14 +62,15 @@ Germland, and `YES` to `MUSIC BOX?`. Answer `O` when asked which music box.
 
 On the prebuilt ITS image (LISP 2156, LLOGO 1700), `LLOGO; MUSIC 13` still contains old-I/O
 assembler routines for `TURN_RAWO_ON` and `TURN_RAWO_OFF` that overwrite TTY input when `PERFORM`
-runs, leaving LLOGO stuck printing `?NIL`. Because the old Minsky box uses only printable ASCII
-characters, redefine both routines as no-ops once before playing. Type the `LISP` lines in
-**uppercase** — unlike Logo, MacLisp is case-sensitive.
+runs, leaving LLOGO stuck printing `?NIL`. Redefine both routines in MacLisp using `CNSGET` and
+`CNSSET` on `TYO` so ITS temporarily disables line wrapping while a tune plays and restores your
+terminal settings afterwards. Type the `LISP` lines in **uppercase** — unlike Logo, MacLisp is
+case-sensitive.
 
 ```
 LISP
-(DEFUN TURN_RAWO_ON NIL NIL)
-(DEFUN TURN_RAWO_OFF NIL NIL)
+(DEFUN TURN_RAWO_ON NIL (SETQ OLD-CNS (SYSCALL 5 'CNSGET TYO)) (SYSCALL 0 'CNSSET TYO (CAR OLD-CNS) 9999. (CADDR OLD-CNS) (CADDDR OLD-CNS) (CAR (CDDDDR OLD-CNS))))
+(DEFUN TURN_RAWO_OFF NIL (AND (BOUNDP 'OLD-CNS) OLD-CNS (APPLY 'SYSCALL (APPEND '(0 CNSSET) (CONS TYO OLD-CNS)))))
 (LOGO)
 ```
 
