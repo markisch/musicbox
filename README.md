@@ -87,6 +87,18 @@ PERFORM
 The music box bytes are swallowed before they reach your terminal, the tune plays aloud, and LLOGO
 returns to `?` ready for the next command.
 
+### Using the new music box
+
+In `LLOGO; MUSIC 13`, both the `WHICH MUSIC BOX?` prompt and `NEWMUSIC` compare the list returned
+by `REQUEST` against a single atom or number, so startup always selects the old box. To exercise
+the new (Thornton) box protocol instead, set `NEWMUSIC` and `ERRLIST` directly inside `LISP` mode
+before returning to `(LOGO)` (`79.` selects port 1 `O`, `74.` port 2 `J`, and `69.` port 3 `E`).
+
+```
+(SETQ NEWMUSIC 79.)
+(SETQ ERRLIST '((TURN_RAWO_ON) (TYO 17.) (TYO 32.) (TURN_RAWO_OFF)))
+```
+
 ## Options
 
 ```
