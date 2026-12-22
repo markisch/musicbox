@@ -60,8 +60,6 @@ flush_prefix(Protocol *proto)
 		emit_terminal(proto, proto->prefix, proto->prefix_len);
 		proto->prefix_len = 0;
 	}
-	proto->pending_bang = false;
-	proto->esc_state = 0;
 	proto->state = PROTO_PASS;
 }
 
@@ -72,8 +70,6 @@ start_tune(Protocol *proto, ProtocolBox box, int voices, char port)
 	proto->voices = voices;
 	proto->port = port;
 	proto->beat_len = 0;
-	proto->pending_bang = false;
-	proto->esc_state = 0;
 	proto->prefix_len = 0;
 	proto->state = (box == PROTO_BOX_OLD) ? PROTO_PLAY_OLD : PROTO_PLAY_NEW;
 	if (proto->cb.on_tune_start != NULL)
@@ -81,31 +77,8 @@ start_tune(Protocol *proto, ProtocolBox box, int voices, char port)
 }
 
 static void
-emit_note_index(Protocol *proto, uint8_t idx)
-{
-	if (idx == 3)
-		note_assumption(proto, 2);
-	proto->beat[proto->beat_len++] = idx;
-	if (proto->beat_len >= proto->voices) {
-		if (proto->cb.on_beat != NULL)
-			proto->cb.on_beat(proto->cb.user, proto->beat, proto->voices);
-		proto->beat_len = 0;
-	}
-}
-
-static void
-flush_pending_bang(Protocol *proto)
-{
-	if (proto->pending_bang) {
-		proto->pending_bang = false;
-		emit_note_index(proto, 1);
-	}
-}
-
-static void
 end_tune(Protocol *proto)
 {
-	flush_pending_bang(proto);
 	proto->state = PROTO_PASS;
 	proto->active_box = PROTO_BOX_NONE;
 	proto->beat_len = 0;
@@ -113,64 +86,26 @@ end_tune(Protocol *proto)
 		proto->cb.on_tune_end(proto->cb.user);
 }
 
-static bool
-consume_escape(Protocol *proto, uint8_t b)
-{
-	if (proto->esc_state != 0) {
-		if (proto->esc_state == 1) {
-			if (b == (uint8_t)'[')
-				proto->esc_state = 2; /* ANSI CSI */
-			else if (b == (uint8_t)'Y')
-				proto->esc_state = 3; /* VT52 ESC Y <row> <col> */
-			else
-				proto->esc_state = 0;
-		} else if (proto->esc_state == 2) {
-			if (b >= 0x40 && b <= 0x7E)
-				proto->esc_state = 0;
-		} else if (proto->esc_state == 3) {
-			proto->esc_state = 4;
-		} else {
-			proto->esc_state = 0;
-		}
-		note_assumption(proto, 5);
-		return true;
-	}
-	if (b == 0x1B) {
-		proto->esc_state = 1;
-		note_assumption(proto, 5);
-		return true;
-	}
-	return false;
-}
-
 static void
 push_note_byte(Protocol *proto, uint8_t b)
 {
-	if (consume_escape(proto, b))
-		return;
-	if (proto->pending_bang) {
-		if (b == (uint8_t)'\r' || b == (uint8_t)'\n') {
-			/* Without ITS image mode, the terminal driver wraps long lines
-			 * with "!\r\n".  Drop the continuation '!' so it neither sounds
-			 * as a boom nor shifts voice alignment. */
-			proto->pending_bang = false;
-			note_assumption(proto, 5);
-			return;
-		}
-		flush_pending_bang(proto);
-	}
 	if (b == ASCII_US || b == 0) {
 		/* Assumption 1: 0x1F (octal 37, documented in MUSIC 13) and NUL are
 		 * ignored inside a tune. */
 		note_assumption(proto, 1);
 		return;
 	}
-	if (b == (uint8_t)'!') {
-		proto->pending_bang = true;
-		return;
-	}
 	if (b >= 32 && b <= 95) {
-		emit_note_index(proto, (uint8_t)(b - 32));
+		uint8_t idx = (uint8_t)(b - 32);
+
+		if (idx == 3)
+			note_assumption(proto, 2);
+		proto->beat[proto->beat_len++] = idx;
+		if (proto->beat_len >= proto->voices) {
+			if (proto->cb.on_beat != NULL)
+				proto->cb.on_beat(proto->cb.user, proto->beat, proto->voices);
+			proto->beat_len = 0;
+		}
 		return;
 	}
 	/* Assumption 5: unexpected bytes mid-tune are ignored. */
@@ -197,31 +132,6 @@ feed_data_byte(Protocol *proto, uint8_t b)
 		return;
 
 	case PROTO_MATCH_OLD:
-		/* ITS can wrap a line right inside "cg     e a       " with "!\r\n"
-		 * (and optional VT52/ANSI escape codes) when image mode is off. */
-		if (proto->prefix_len >= 2) {
-			if (consume_escape(proto, b))
-				return;
-			if (proto->pending_bang) {
-				if (b == (uint8_t)'\r' || b == (uint8_t)'\n') {
-					proto->pending_bang = false;
-					note_assumption(proto, 5);
-					return;
-				}
-				flush_prefix(proto);
-				emit_terminal_byte(proto, (uint8_t)'!');
-				feed_data_byte(proto, b);
-				return;
-			}
-			if (b == (uint8_t)'!') {
-				proto->pending_bang = true;
-				return;
-			}
-			if (b == (uint8_t)'\r' || b == (uint8_t)'\n' || b == 0x7F || b == 0) {
-				note_assumption(proto, 5);
-				return;
-			}
-		}
 		if (proto->prefix_len < 7) {
 			if (b == (uint8_t)old_head[proto->prefix_len]) {
 				proto->prefix[proto->prefix_len++] = b;
