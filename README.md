@@ -26,7 +26,7 @@ You need a C99 compiler, CMake, and SDL2.
 
 Run these commands in the folder of this README. On Windows, use the CLANG64 shell of MSYS2.
 
-```
+```sh
 cmake -S . -B build
 cmake --build build
 ctest --test-dir build
@@ -45,7 +45,7 @@ exposes a 300-baud terminal line (`tk`) on port `10000` and fast `mty` lines on 
 2. Start `musicbox`, pointing `-p` at the `pdp10-ka` terminal port you want to use (default `10000`
    for 300-baud `tk`, or `10003` for `mty`).
 
-```
+```sh
 ./build/musicbox -p 10003
 ```
 
@@ -68,7 +68,7 @@ through it. That emits raw bytes verbatim for both the old and new boxes without
 padding, escape codes, or `--More--` pauses. Type the `LISP` lines in **uppercase** — unlike Logo,
 MacLisp is case-sensitive.
 
-```
+```lisp
 LISP
 (SETQ RAW-TTY (OPEN '((TTY)) '(OUT IMAGE)))
 (SYSCALL (LSH 41 18.) 'OPEN RAW-TTY (CAR (PNGET 'TTY 6)) 0 0 0)
@@ -79,7 +79,7 @@ LISP
 
 Now compose a short tune and play it.
 
-```
+```logo
 SING 0 4 SING 4 4 SING 7 4 SING 12 8
 PERFORM
 ```
@@ -94,7 +94,7 @@ by `REQUEST` against a single atom or number, so startup always selects the old 
 the new (Thornton) box protocol instead, set `NEWMUSIC` and `ERRLIST` directly inside `LISP` mode
 before returning to `(LOGO)` (`79.` selects port 1 `O`, `74.` port 2 `J`, and `69.` port 3 `E`).
 
-```
+```lisp
 (SETQ NEWMUSIC 79.)
 (SETQ ERRLIST '((TURN_RAWO_ON) (TYO 17.) (TYO 32.) (TURN_RAWO_OFF)))
 ```
