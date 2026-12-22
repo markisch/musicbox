@@ -216,8 +216,9 @@ test_its_line_wrap_ignored(void)
 {
 	Protocol proto;
 	Capture cap;
-	/* ITS wraps long non-image lines with "!\r\n"; real '!' stays a boom. */
-	const char stream[] = "cg     g a       9   " "!\r\n" "=   " "!   " "b";
+	/* ITS wraps long non-image lines with "!\r\n" and on :tctyp vt100 follows
+	 * with ESC [ K (erase to end of line); real '!' stays a boom. */
+	const char stream[] = "cg     g a       9   " "!\r\n\x1B[K" "=   " "!   " "b";
 
 	setup(&proto, &cap, true);
 	feed_by_one(&proto, stream, sizeof stream - 1);

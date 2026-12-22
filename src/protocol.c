@@ -71,6 +71,7 @@ start_tune(Protocol *proto, ProtocolBox box, int voices, char port)
 	proto->port = port;
 	proto->beat_len = 0;
 	proto->pending_bang = false;
+	proto->esc_state = 0;
 	proto->prefix_len = 0;
 	proto->state = (box == PROTO_BOX_OLD) ? PROTO_PLAY_OLD : PROTO_PLAY_NEW;
 	if (proto->cb.on_tune_start != NULL)
@@ -113,6 +114,17 @@ end_tune(Protocol *proto)
 static void
 push_note_byte(Protocol *proto, uint8_t b)
 {
+	if (proto->esc_state != 0) {
+		/* Ignore VT100/ANSI escape sequences emitted by ITS display drivers
+		 * (for example ESC [ K after a wrapped line on :tctyp vt100). */
+		if (proto->esc_state == 1) {
+			proto->esc_state = (b == (uint8_t)'[') ? 2 : 0;
+		} else if (b >= 0x40 && b <= 0x7E) {
+			proto->esc_state = 0;
+		}
+		note_assumption(proto, 5);
+		return;
+	}
 	if (proto->pending_bang) {
 		if (b == (uint8_t)'\r' || b == (uint8_t)'\n') {
 			/* Without ITS image mode, the terminal driver wraps long lines
@@ -123,6 +135,11 @@ push_note_byte(Protocol *proto, uint8_t b)
 			return;
 		}
 		flush_pending_bang(proto);
+	}
+	if (b == 0x1B) {
+		proto->esc_state = 1;
+		note_assumption(proto, 5);
+		return;
 	}
 	if (b == ASCII_US || b == 0) {
 		/* Assumption 1: 0x1F (octal 37, documented in MUSIC 13) and NUL are
