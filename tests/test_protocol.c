@@ -216,19 +216,21 @@ test_its_line_wrap_ignored(void)
 {
 	Protocol proto;
 	Capture cap;
-	/* ITS wraps long non-image lines with "!\r\n" and on :tctyp vt100 follows
-	 * with ESC [ K (erase to end of line); real '!' stays a boom. */
-	const char stream[] = "cg     g a       9   " "!\r\n\x1B[K" "=   " "!   " "b";
+	/* ITS wraps long non-image lines with "!\r\n", ANSI ESC [ K, or VT52
+	 * ESC Y <row> <col> (where row 1 is '!'), and can wrap inside the header. */
+	const char stream[] = "cg  !\r\n   g a       9   " "!\r\n\x1B[K" "=   "
+	                      "!\r\n\x1BY! " "@   " "!   " "b";
 
 	setup(&proto, &cap, true);
 	feed_by_one(&proto, stream, sizeof stream - 1);
 
 	CHECK_EQUAL(cap.starts, 1);
 	CHECK_EQUAL(cap.last_voices, 4);
-	CHECK_EQUAL(cap.beats, 3);
+	CHECK_EQUAL(cap.beats, 4);
 	CHECK_EQUAL(cap.beat_data[0][0], '9' - 32);
 	CHECK_EQUAL(cap.beat_data[1][0], '=' - 32);
-	CHECK_EQUAL(cap.beat_data[2][0], 1);
+	CHECK_EQUAL(cap.beat_data[2][0], '@' - 32);
+	CHECK_EQUAL(cap.beat_data[3][0], 1);
 	CHECK_EQUAL(cap.ends, 1);
 }
 
