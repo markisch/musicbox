@@ -1,4 +1,4 @@
-# musicbox
+# musicbox -- an emulator for Logo music
 
 `musicbox` emulates the MIT Logo music box of the 1970s for Open SIMH's `pdp10-ka` running ITS.
 Marvin Minsky built the original four-voice box for the MIT Logo Group around 1970, and a later
@@ -100,6 +100,38 @@ before returning to `(LOGO)` (`79.` selects port 1 `O`, `74.` port 2 `J`, and `6
 (SETQ NEWMUSIC 79.)
 (SETQ ERRLIST '((TURN_RAWO_ON) (TYO 17.) (TYO 32.) (TURN_RAWO_OFF)))
 ```
+
+## Using with CLOGO and BBN Logo
+
+`musicbox` also works out of the box with the two other PDP-10 ITS Logo implementations that drive
+the serial music box, with no extra options or LISP workarounds:
+
+- **MIT CLOGO** (`:clogo`, `RJL; MUSOPS 21`) drives the **old (Minsky) box**.
+- **BBN Logo** (`:bbn;logo`, `BBN; LOGO MAC`) drives the **new (Thornton) box** on multiplexer port
+  2 (`J`), including 3-voice mode.
+
+The same Logo sequence plays a two-voice arpeggio in both `:clogo` and `:bbn;logo`:
+
+```logo
+NEWMUSIC
+VOICES 2
+MBUFINIT
+MBUFCLEAR
+SING 0 4
+SING 4 4
+SING 7 4
+SING 12 8
+MBUFSTART
+MBUFNEXT 1
+SING 12 4
+SING 7 4
+SING 4 4
+SING 0 8
+MBUFOUT
+```
+
+Note that BBN Logo maps pitch `0` to note index 28 rather than 25, so the same numbers sound three
+semitones higher (Eb major) in `:bbn;logo` than in `:clogo` and `:llogo`.
 
 ## Examples
 
