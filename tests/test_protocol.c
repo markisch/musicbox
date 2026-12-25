@@ -251,12 +251,76 @@ test_clogo_old_box(void)
 	CHECK_EQUAL(cap.ends, 1);
 }
 
+static void
+test_bbn_logo_new_box(void)
+{
+	Protocol proto;
+	Capture cap;
+	/* BBN Logo (BBN; LOGO MAC, MBNEW) sends ^Q J #<ctrl> without LLOGO's
+	 * "#0    " flush prefix, supports 3 voices ('1'), and ends with "#@". */
+	const char three_voice[] = "A" "\x11" "J#1" "9  " "!\" " "#@" "\x11" " " "B";
+	const char four_voice_direct[] = "\x11" "J#0" "9   " "!\"  " "#@" "\x11" " ";
+	const char four_voice_rest[] = "\x11" "J#0" "    " "9   " "#@" "\x11" " ";
+	const char four_voice_silent_only[] = "\x11" "J#0" "    " "#@" "\x11" " ";
+
+	setup(&proto, &cap, true);
+	feed_by_one(&proto, three_voice, sizeof three_voice - 1);
+
+	CHECK_EQUAL(cap.starts, 1);
+	CHECK_EQUAL(cap.last_box, PROTO_BOX_NEW);
+	CHECK_EQUAL(cap.last_voices, 3);
+	CHECK_EQUAL(cap.last_port, 'J');
+	CHECK_EQUAL(cap.beats, 2);
+	CHECK_EQUAL(cap.beat_data[0][0], '9' - 32);
+	CHECK_EQUAL(cap.beat_data[0][1], 0);
+	CHECK_EQUAL(cap.beat_data[0][2], 0);
+	CHECK_EQUAL(cap.beat_data[1][0], 1);
+	CHECK_EQUAL(cap.beat_data[1][1], 2);
+	CHECK_EQUAL(cap.beat_data[1][2], 0);
+	CHECK_EQUAL(cap.ends, 1);
+	CHECK_EQUAL(cap.term_len, 2);
+	CHECK_EQUAL(memcmp(cap.term, "AB", 2), 0);
+
+	setup(&proto, &cap, true);
+	feed_by_one(&proto, four_voice_direct, sizeof four_voice_direct - 1);
+
+	CHECK_EQUAL(cap.starts, 1);
+	CHECK_EQUAL(cap.last_box, PROTO_BOX_NEW);
+	CHECK_EQUAL(cap.last_voices, 4);
+	CHECK_EQUAL(cap.last_port, 'J');
+	CHECK_EQUAL(cap.beats, 2);
+	CHECK_EQUAL(cap.beat_data[0][0], '9' - 32);
+	CHECK_EQUAL(cap.beat_data[1][0], 1);
+	CHECK_EQUAL(cap.beat_data[1][1], 2);
+	CHECK_EQUAL(cap.ends, 1);
+
+	setup(&proto, &cap, true);
+	feed_by_one(&proto, four_voice_rest, sizeof four_voice_rest - 1);
+
+	CHECK_EQUAL(cap.starts, 1);
+	CHECK_EQUAL(cap.last_voices, 4);
+	CHECK_EQUAL(cap.beats, 2);
+	CHECK_EQUAL(cap.beat_data[0][0], 0);
+	CHECK_EQUAL(cap.beat_data[1][0], '9' - 32);
+	CHECK_EQUAL(cap.ends, 1);
+
+	setup(&proto, &cap, true);
+	feed_by_one(&proto, four_voice_silent_only, sizeof four_voice_silent_only - 1);
+
+	CHECK_EQUAL(cap.starts, 1);
+	CHECK_EQUAL(cap.last_voices, 4);
+	CHECK_EQUAL(cap.beats, 1);
+	CHECK_EQUAL(cap.beat_data[0][0], 0);
+	CHECK_EQUAL(cap.ends, 1);
+}
+
 int
 main(void)
 {
 	test_old_box_two_voices();
 	test_clogo_old_box();
 	test_new_box_four_voices();
+	test_bbn_logo_new_box();
 	test_resets();
 	test_false_prefix_recovery();
 	test_telnet_iac_interleaving();

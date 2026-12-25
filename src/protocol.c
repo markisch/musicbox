@@ -1,13 +1,14 @@
 /* Streaming parser for the MIT Logo music box serial protocols, see protocol.h.
  *
- * Frame formats come from LLOGO; MUSIC 13/14 (PLYTUN, OLDMUSIC, NEWMUSIC) and
- * CLOGO (RJL; MUSOPS 21, MBOUT).
+ * Frame formats come from LLOGO; MUSIC 13/14 (PLYTUN, OLDMUSIC, NEWMUSIC),
+ * CLOGO (RJL; MUSOPS 21, MBOUT), and BBN Logo (BBN; LOGO MAC, MBNEW).
  *   Old (Minsky) box tune:
  *     "cg     " + ('d'..'g' for 1..4 voices) + " a" + [7 spaces (LLOGO)] + notes + 'b'
  *   Old box reset:
  *     "cg     G A       B"
  *   New (Thornton) box tune:
- *     0x11 + ('O'|'J'|'E') + "#0    #" + ('S'->1, '"'->2, '0'->4) + notes + 0x11 ' '
+ *     0x11 + ('O'|'J'|'E') + ["#0    "] + '#' + ('S'->1, '"'->2, '1'->3, '0'->4)
+ *       + notes + ["#@" (BBN Logo)] + 0x11 ' '
  *   New box reset:
  *     0x11 ' '
  */
@@ -31,7 +32,6 @@ enum {
 static const char old_head[] = "cg     ";
 static const char old_tail[] = " a";
 static const char old_reset_tail[] = " A       B";
-static const char new_mid[] = "#0    #";
 
 enum {
 	OLD_LLOGO_PAD_SPACES = 7
@@ -42,6 +42,23 @@ note_assumption(Protocol *proto, int number)
 {
 	if (number >= 1 && number < 32)
 		proto->new_assumptions |= (uint32_t)1 << number;
+}
+
+static int
+decode_new_box_voices(Protocol *proto, uint8_t b)
+{
+	if (b == (uint8_t)'S')
+		return 1;
+	if (b == (uint8_t)'"')
+		return 2;
+	if (b == (uint8_t)'1')
+		return 3;
+	if (b == (uint8_t)'0')
+		return 4;
+	/* Assumption 3: unknown voice selector defaults to 4 voices,
+	 * matching the fallback branch in MUSIC 13. */
+	note_assumption(proto, 3);
+	return 4;
 }
 
 static void
@@ -240,8 +257,8 @@ feed_data_byte(Protocol *proto, uint8_t b)
 			feed_data_byte(proto, b);
 			return;
 		}
-		if (proto->prefix_len < 9) {
-			if (b == (uint8_t)new_mid[proto->prefix_len - 2]) {
+		if (proto->prefix_len == 2) {
+			if (b == (uint8_t)'#') {
 				proto->prefix[proto->prefix_len++] = b;
 				return;
 			}
@@ -249,22 +266,61 @@ feed_data_byte(Protocol *proto, uint8_t b)
 			feed_data_byte(proto, b);
 			return;
 		}
-		if (proto->prefix_len == 9) {
-			int voices;
-
-			if (b == (uint8_t)'S') {
-				voices = 1;
-			} else if (b == (uint8_t)'"') {
-				voices = 2;
-			} else if (b == (uint8_t)'0') {
-				voices = 4;
-			} else {
-				/* Assumption 3: unknown voice selector defaults to 4 voices,
-				 * matching the fallback branch in MUSIC 13. */
-				note_assumption(proto, 3);
-				voices = 4;
+		if (proto->prefix_len == 3) {
+			if (b == (uint8_t)'0') {
+				/* Could be LLOGO's "#0    #<ctrl>" flush prefix or
+				 * BBN Logo's 4-voice "#0<notes>". */
+				proto->prefix[proto->prefix_len++] = b;
+				return;
 			}
-			start_tune(proto, PROTO_BOX_NEW, voices, proto->port);
+			start_tune(proto, PROTO_BOX_NEW,
+			           decode_new_box_voices(proto, b), proto->port);
+			return;
+		}
+		if (proto->prefix_len < 8) {
+			if (b == (uint8_t)' ') {
+				proto->prefix[proto->prefix_len++] = b;
+				return;
+			}
+			{
+				size_t spaces = proto->prefix_len - 4;
+				size_t i;
+
+				start_tune(proto, PROTO_BOX_NEW, 4, proto->port);
+				for (i = 0; i < spaces; i++)
+					push_note_byte(proto, (uint8_t)' ');
+			}
+			feed_data_byte(proto, b);
+			return;
+		}
+		if (proto->prefix_len == 8) {
+			if (b == (uint8_t)'#') {
+				proto->prefix[proto->prefix_len++] = b;
+				return;
+			}
+			{
+				int i;
+
+				start_tune(proto, PROTO_BOX_NEW, 4, proto->port);
+				for (i = 0; i < 4; i++)
+					push_note_byte(proto, (uint8_t)' ');
+			}
+			feed_data_byte(proto, b);
+			return;
+		}
+		if (proto->prefix_len == 9) {
+			if (b == (uint8_t)'@') {
+				/* BBN Logo 4-voice silent beat followed by "#@" silence. */
+				int i;
+
+				start_tune(proto, PROTO_BOX_NEW, 4, proto->port);
+				for (i = 0; i < 4; i++)
+					push_note_byte(proto, (uint8_t)' ');
+				proto->beat_len = 0;
+				return;
+			}
+			start_tune(proto, PROTO_BOX_NEW,
+			           decode_new_box_voices(proto, b), proto->port);
 			return;
 		}
 		flush_prefix(proto);
@@ -284,7 +340,26 @@ feed_data_byte(Protocol *proto, uint8_t b)
 			proto->state = PROTO_PLAY_NEW_CTRL;
 			return;
 		}
+		if (b == (uint8_t)'#') {
+			proto->state = PROTO_PLAY_NEW_HASH;
+			return;
+		}
 		push_note_byte(proto, b);
+		return;
+
+	case PROTO_PLAY_NEW_HASH:
+		if (b == ASCII_DC1) {
+			proto->state = PROTO_PLAY_NEW_CTRL;
+			return;
+		}
+		proto->state = PROTO_PLAY_NEW;
+		if (b == (uint8_t)'@') {
+			/* BBN Logo sends "#@" to silence the new box before ^Q space. */
+			proto->beat_len = 0;
+			return;
+		}
+		proto->voices = decode_new_box_voices(proto, b);
+		proto->beat_len = 0;
 		return;
 
 	case PROTO_PLAY_NEW_CTRL:

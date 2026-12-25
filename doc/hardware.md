@@ -77,11 +77,16 @@ To play a tune on the new box, `PLYTUN` sends the following frame **[E]** ([MUSI
 313–329).
 
 1. `^Q` followed by the port selector (`O`, `J`, or `E`).
-2. Seven bytes `#0    #` (`#0`, four spaces, `#`).
-3. One voice-count byte (`S` for 1 voice, `"` for 2, `0` for 4; `NVOICES` rejects 3 voices on the
-   new box).
-4. The multiplexed tune characters.
-5. `^Q` followed by space (ASCII 32) to restore port 4.
+2. `#0    ` (`#0` plus four spaces) to select four voices and flush them with silence, followed by
+   `#` and the voice-count control byte (`S` for 1 voice, `"` for 2, `1` for 3, `0` for 4; LLOGO's
+   `NVOICES` rejects 3 voices on the new box, whereas BBN Logo's `MBNEW` uses `1`).
+3. The multiplexed tune characters.
+4. `^Q` followed by space (ASCII 32) to restore port 4.
+
+BBN Logo (`BBN; LOGO MAC`, `MBNEW`) drives the same multiplexer and box on port 2 (`^Q J`) without
+the `#0    ` flush prefix, sending `#<ctrl>` directly before the tune and `#@` (silence all voices)
+before `^Q` space **[E]**. `musicbox` recognizes both LLOGO's `#0    #<ctrl>` and BBN Logo's direct
+`#<ctrl>` / `#@` automatically.
 
 The same two-byte sequence `^Q` space is installed on `ERRLIST` as the reset sequence **[E]**
 ([MUSIC 13] lines 152–154).

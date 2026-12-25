@@ -39,7 +39,8 @@ typedef enum ProtocolState {
 	PROTO_MATCH_NEW,
 	PROTO_PLAY_OLD,
 	PROTO_PLAY_NEW,
-	PROTO_PLAY_NEW_CTRL
+	PROTO_PLAY_NEW_CTRL,
+	PROTO_PLAY_NEW_HASH
 } ProtocolState;
 
 typedef enum TelnetState {
