@@ -211,10 +211,51 @@ test_telnet_iac_interleaving(void)
 	CHECK_EQUAL(cap.term[5], 3);
 }
 
+static void
+test_clogo_old_box(void)
+{
+	Protocol proto;
+	Capture cap;
+	/* CLOGO (RJL; MUSOPS 21) sends notes immediately after " a" with no
+	 * 7-space LLOGO padding. */
+	const char direct[] = "HI" "cg     e a9 ! b" "OK";
+	/* Leading rests (< 7 spaces) in CLOGO must be preserved. */
+	const char leading_rest[] = "cg     e a 9! b";
+
+	setup(&proto, &cap, true);
+	feed_by_one(&proto, direct, sizeof direct - 1);
+
+	CHECK_EQUAL(cap.starts, 1);
+	CHECK_EQUAL(cap.last_box, PROTO_BOX_OLD);
+	CHECK_EQUAL(cap.last_voices, 2);
+	CHECK_EQUAL(cap.beats, 2);
+	CHECK_EQUAL(cap.beat_data[0][0], '9' - 32);
+	CHECK_EQUAL(cap.beat_data[0][1], ' ' - 32);
+	CHECK_EQUAL(cap.beat_data[1][0], '!' - 32);
+	CHECK_EQUAL(cap.beat_data[1][1], ' ' - 32);
+	CHECK_EQUAL(cap.ends, 1);
+	CHECK_EQUAL(cap.term_len, 4);
+	CHECK_EQUAL(memcmp(cap.term, "HIOK", 4), 0);
+
+	setup(&proto, &cap, true);
+	feed_by_one(&proto, leading_rest, sizeof leading_rest - 1);
+
+	CHECK_EQUAL(cap.starts, 1);
+	CHECK_EQUAL(cap.last_box, PROTO_BOX_OLD);
+	CHECK_EQUAL(cap.last_voices, 2);
+	CHECK_EQUAL(cap.beats, 2);
+	CHECK_EQUAL(cap.beat_data[0][0], 0);
+	CHECK_EQUAL(cap.beat_data[0][1], '9' - 32);
+	CHECK_EQUAL(cap.beat_data[1][0], '!' - 32);
+	CHECK_EQUAL(cap.beat_data[1][1], 0);
+	CHECK_EQUAL(cap.ends, 1);
+}
+
 int
 main(void)
 {
 	test_old_box_two_voices();
+	test_clogo_old_box();
 	test_new_box_four_voices();
 	test_resets();
 	test_false_prefix_recovery();

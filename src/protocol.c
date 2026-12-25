@@ -1,8 +1,9 @@
 /* Streaming parser for the MIT Logo music box serial protocols, see protocol.h.
  *
- * Frame formats come from LLOGO; MUSIC 13 (PLYTUN, OLDMUSIC, NEWMUSIC).
+ * Frame formats come from LLOGO; MUSIC 13/14 (PLYTUN, OLDMUSIC, NEWMUSIC) and
+ * CLOGO (RJL; MUSOPS 21, MBOUT).
  *   Old (Minsky) box tune:
- *     "cg     " + ('d'..'g' for 1..4 voices) + " a       " + notes + 'b'
+ *     "cg     " + ('d'..'g' for 1..4 voices) + " a" + [7 spaces (LLOGO)] + notes + 'b'
  *   Old box reset:
  *     "cg     G A       B"
  *   New (Thornton) box tune:
@@ -28,9 +29,13 @@ enum {
 };
 
 static const char old_head[] = "cg     ";
-static const char old_tail[] = " a       ";
+static const char old_tail[] = " a";
 static const char old_reset_tail[] = " A       B";
 static const char new_mid[] = "#0    #";
+
+enum {
+	OLD_LLOGO_PAD_SPACES = 7
+};
 
 static void
 note_assumption(Protocol *proto, int number)
@@ -178,14 +183,44 @@ feed_data_byte(Protocol *proto, uint8_t b)
 
 			if (b == (uint8_t)old_tail[idx]) {
 				proto->prefix[proto->prefix_len++] = b;
-				if (proto->prefix_len == 17)
+				if (proto->prefix_len == 10) {
 					start_tune(proto, PROTO_BOX_OLD, proto->voices, 0);
+					proto->old_pad_spaces = 0;
+					proto->state = PROTO_OLD_PAD;
+				}
 				return;
 			}
 			flush_prefix(proto);
 			feed_data_byte(proto, b);
 			return;
 		}
+
+	case PROTO_OLD_PAD:
+		/* LLOGO sends 7 spaces after " a", while CLOGO (RJL; MUSOPS 21) sends
+		 * notes immediately.  Consume 7 leading spaces as LLOGO padding; if a
+		 * non-space arrives sooner, replay any buffered spaces as rest notes. */
+		if (b == (uint8_t)' ') {
+			proto->old_pad_spaces++;
+			if (proto->old_pad_spaces == OLD_LLOGO_PAD_SPACES) {
+				proto->old_pad_spaces = 0;
+				proto->state = PROTO_PLAY_OLD;
+			}
+			return;
+		}
+		{
+			int i;
+
+			proto->state = PROTO_PLAY_OLD;
+			for (i = 0; i < proto->old_pad_spaces; i++)
+				push_note_byte(proto, (uint8_t)' ');
+			proto->old_pad_spaces = 0;
+		}
+		if (b == (uint8_t)'b') {
+			end_tune(proto);
+			return;
+		}
+		push_note_byte(proto, b);
+		return;
 
 	case PROTO_MATCH_NEW:
 		if (proto->prefix_len == 1) {

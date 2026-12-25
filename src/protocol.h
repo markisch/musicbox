@@ -35,6 +35,7 @@ typedef struct ProtocolCallbacks {
 typedef enum ProtocolState {
 	PROTO_PASS = 0,
 	PROTO_MATCH_OLD,
+	PROTO_OLD_PAD,
 	PROTO_MATCH_NEW,
 	PROTO_PLAY_OLD,
 	PROTO_PLAY_NEW,
@@ -58,6 +59,7 @@ typedef struct Protocol {
 	int voices;
 	char port;
 	bool old_is_reset;
+	int old_pad_spaces;
 	uint8_t prefix[PROTO_PREFIX_MAX];
 	size_t prefix_len;
 	uint8_t beat[PROTO_MAX_VOICES];

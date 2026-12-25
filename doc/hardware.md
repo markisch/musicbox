@@ -44,12 +44,16 @@ line.
 
 1. Seven bytes `cg     ` (lowercase `c`, `g`, five spaces).
 2. One voice-count byte, ASCII `99 + voices` (`d` for 1 voice, `e` for 2, `f` for 3, `g` for 4).
-3. Nine bytes ` a       ` (space, lowercase `a`, seven spaces).
+3. Two bytes ` a` (space, lowercase `a`), followed in LLOGO by seven spaces (`       `). MIT CLOGO
+   (`RJL; MUSOPS 21`, `MBOUT`) sends the same `cg     <d|e|f|g> a` header without the seven
+   trailing spaces **[E]**.
 4. The multiplexed tune characters, one character per voice per beat.
 5. Lowercase `b` (ASCII 98) to end the tune and restore the Execuport printer.
 
 After an error or `^G`, `OLDMUSIC` puts a reset sequence on `ERRLIST` consisting of the 18 bytes
-`cg     G A       B` **[E]** ([MUSIC 13] lines 158–164).
+`cg     G A       B` **[E]** ([MUSIC 13] lines 158–164). `musicbox` matches `cg     <d|e|f|g> a`
+and skips seven leading spaces when present (LLOGO) while passing notes immediately when fewer
+than seven spaces follow (CLOGO).
 
 ### Four-port serial multiplexer and new box
 
