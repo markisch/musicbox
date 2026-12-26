@@ -2,7 +2,7 @@
 
 `musicbox` emulates the MIT Logo music box of the 1970s for Open SIMH's `pdp10-ka` running ITS.
 Marvin Minsky built the original four-voice box for the MIT Logo Group around 1970, and a later
-revision attributed to Dick Thornton sat behind a four-port serial multiplexer. Both hung in-line
+version attributed to Dick Thornton sat behind a four-port serial multiplexer. Both hung in-line
 on a terminal serial line, muting the terminal while a tune played.
 
 You can see and hear Minsky's music box in a [1971 television report](https://youtu.be/maDzjHIiXZc).
@@ -66,9 +66,8 @@ On the prebuilt ITS image (LISP 2156, LLOGO 1700), `LLOGO; MUSIC 13` still conta
 assembler routines for `TURN_RAWO_ON` and `TURN_RAWO_OFF` that overwrite TTY input when `PERFORM`
 runs, leaving LLOGO stuck printing `?NIL`. Redefine both routines in MacLisp to open a dedicated
 `TTY` channel in ITS super-image output mode (`%TJSIO`, mode `41` octal) and route tune output
-through it. That emits raw bytes verbatim for both the old and new boxes without line wrapping,
-padding, escape codes, or `--More--` pauses. Type the `LISP` lines in **uppercase** — unlike Logo,
-MacLisp is case-sensitive.
+through it. That emits raw bytes verbatim for both the old and new boxes. (Type the `LISP` lines
+in uppercase — unlike Logo, MacLisp is case-sensitive.)
 
 ```lisp
 LISP
@@ -85,9 +84,6 @@ Now compose a short tune and play it.
 SING 0 4 SING 4 4 SING 7 4 SING 12 8
 PERFORM
 ```
-
-The music box bytes are swallowed before they reach your terminal, the tune plays aloud, and LLOGO
-returns to `?` ready for the next command.
 
 ### Using the new music box
 
@@ -131,7 +127,7 @@ MBUFOUT
 ```
 
 Note that BBN Logo maps pitch `0` to note index 28 rather than 25, so the same numbers sound three
-semitones higher (Eb major) in `:bbn;logo` than in `:clogo` and `:llogo`.
+semitones higher in `:bbn;logo` than in `:clogo` and `:llogo`.
 
 ## Examples
 
@@ -144,29 +140,6 @@ port.
 | `examples/grieg.logo` | Edvard Grieg, *In the Hall of the Mountain King* | 2 voices with `BOOM` and `GRITCH` |
 | `examples/korobeiniki.logo` | *Korobeiniki* | 2 voices with bass and brush |
 
-To copy a program onto ITS without networking, pause `pdp10-ka` with `Ctrl-E` on its console,
-attach the file to the paper tape reader (`ptr`), and copy it from `PTR:` inside ITS (file names
-on ITS have up to 6 characters).
-
-```
-at ptr /path/to/musicbox/examples/canon.logo
-c
-```
-
-On ITS:
-
-```
-:copy ptr:, dsk:llogo;canon >
-```
-
-Then inside LLOGO (after setting up `TURN_RAWO_ON` and `TURN_RAWO_OFF` as shown above):
-
-```logo
-READFILE CANON > DSK LLOGO
-CANON
-```
-
-Press `Ctrl-G` to stop playback early.
 
 ## Options
 
@@ -192,7 +165,6 @@ musicbox [-b baud] [-d] [-f file] [-h] [-l port] [-n] [-p port] [-w file] [host]
   `-p` matches the port in its start file (`10000` for `tk`, `10003` for `mty`).
 - **LLOGO prints `?NIL` endlessly after `PERFORM`.** Redefine `TURN_RAWO_ON` and `TURN_RAWO_OFF` in
   LISP mode as shown above.
-- **No sound on Windows.** Run `musicbox.exe` from the MSYS2 CLANG64 shell so it finds `SDL2.dll`.
 - **Want to inspect what ITS is sending.** Run with `-d` to see every detected tune header, reset,
   and assumption on stderr.
 
